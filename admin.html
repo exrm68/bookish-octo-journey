@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+<body class="bg-slate-50 p-4 sm:p-8">
+
+    <div class="max-w-4xl mx-auto space-y-8">
+        <header class="bg-white p-6 rounded-3xl shadow-sm flex justify-between items-center text-violet-600 font-bold">
+            <h1 class="text-xl">ADMIN PANEL</h1>
+            <button id="logoutBtn" class="hidden text-red-500">LOGOUT</button>
+        </header>
+
+        <div id="loginSection" class="bg-white p-12 rounded-3xl shadow-xl text-center">
+            <button id="loginBtn" class="bg-violet-600 text-white px-10 py-4 rounded-2xl font-bold">GOOGLE LOGIN</button>
+        </div>
+
+        <div id="adminContent" class="hidden space-y-8">
+            <!-- Settings -->
+            <div class="bg-white p-8 rounded-3xl shadow-md border">
+                <h2 class="font-bold mb-6 border-b pb-3 uppercase text-xs">Site Config</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <input type="text" id="siteName" placeholder="Logo Name" class="p-4 border rounded-2xl bg-slate-50">
+                    <input type="text" id="headingText" placeholder="Trending Title" class="p-4 border rounded-2xl bg-slate-50">
+                    <input type="text" id="supportLink" placeholder="Support Link" class="p-4 border rounded-2xl bg-slate-50">
+                    <input type="text" id="tutorialLink" placeholder="Tutorial Link" class="p-4 border rounded-2xl bg-slate-50">
+                    <select id="activeNetwork" onchange="toggleAdBoxes()" class="p-4 border rounded-2xl bg-slate-50"><option value="adsgram">AdsGram</option><option value="monetag">Monetag</option></select>
+                    <input type="number" id="timerVal" placeholder="Timer (Seconds)" class="p-4 border rounded-2xl bg-slate-50">
+                    <input type="text" id="adsgramId" placeholder="AdsGram ID" class="p-4 border rounded-2xl bg-slate-50 md:col-span-2">
+                    <input type="text" id="monetagId" placeholder="Monetag ID" class="p-4 border rounded-2xl bg-slate-50 hidden md:col-span-2">
+                </div>
+                <button id="saveSettings" class="mt-6 bg-violet-600 text-white w-full py-4 rounded-2xl font-bold">SAVE</button>
+            </div>
+
+            <!-- Categories -->
+            <div class="bg-white p-8 rounded-3xl shadow-md border">
+                <h2 class="font-bold mb-4 uppercase text-xs">Manage Categories</h2>
+                <div class="flex gap-2 mb-4">
+                    <input type="text" id="catInput" placeholder="New Category" class="flex-grow p-4 border rounded-2xl bg-slate-50">
+                    <button id="addCatBtn" class="bg-slate-800 text-white px-8 rounded-2xl font-bold">ADD</button>
+                </div>
+                <div id="catList" class="flex flex-wrap gap-2"></div>
+            </div>
+
+            <!-- Upload -->
+            <div class="bg-white p-8 rounded-3xl shadow-md border">
+                <h2 class="font-bold mb-4 uppercase text-xs text-emerald-600">Publish Video</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <input type="text" id="vTitle" placeholder="Title" class="p-4 border rounded-2xl bg-slate-50">
+                    <select id="vCat" class="p-4 border rounded-2xl bg-slate-50"></select>
+                    <input type="number" id="vAds" placeholder="Ads Count" class="p-4 border rounded-2xl bg-slate-50">
+                    <input type="url" id="vThumb" placeholder="Thumbnail URL" class="p-4 border rounded-2xl bg-slate-50">
+                    <textarea id="vDesc" placeholder="Description" class="p-4 border rounded-2xl bg-slate-50 md:col-span-2" rows="2"></textarea>
+                    <input type="url" id="vLink" placeholder="Download Link" class="p-4 border rounded-2xl bg-slate-50 md:col-span-2">
+                </div>
+                <button id="pubBtn" class="mt-6 bg-emerald-500 text-white w-full py-4 rounded-2xl font-bold">PUBLISH</button>
+            </div>
+
+            <div class="bg-white p-8 rounded-3xl shadow-md border"><h2 class="font-bold mb-6 uppercase text-xs">Inventory (Views Data)</h2><div id="fileDisplay" class="space-y-4"></div></div>
+        </div>
+    </div>
+
+    <!-- Edit Modal -->
+    <div id="editModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm hidden items-center justify-center z-[100] p-4">
+        <div class="bg-white w-full max-w-lg rounded-3xl p-6 space-y-4">
+            <h3 class="font-bold border-b pb-2 uppercase text-xs">Update Video</h3>
+            <input type="hidden" id="editId">
+            <input type="text" id="editTitle" class="w-full p-4 border rounded-2xl bg-slate-50">
+            <div class="grid grid-cols-2 gap-4"><select id="editCat" class="w-full p-4 border rounded-2xl bg-slate-50"></select><input type="number" id="editReq" class="w-full p-4 border rounded-2xl bg-slate-50"></div>
+            <input type="url" id="editThumb" class="w-full p-4 border rounded-2xl bg-slate-50">
+            <textarea id="editDesc" class="w-full p-4 border rounded-2xl bg-slate-50" rows="2"></textarea>
+            <input type="url" id="editLink" class="w-full p-4 border rounded-2xl bg-slate-50">
+            <div class="flex gap-2"><button onclick="saveEdit()" class="flex-grow bg-violet-600 text-white py-4 rounded-2xl font-bold">SAVE</button><button onclick="closeEditModal()" class="bg-slate-100 px-6 py-4 rounded-2xl font-bold">CANCEL</button></div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import { getFirestore, doc, setDoc, getDoc, collection, addDoc, getDocs, deleteDoc, serverTimestamp, query, orderBy, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+        import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+        const firebaseConfig = {
+  apiKey: "AIzaSyACSM3yj_7oj_nm1FTa-EH9-RyeF0k3VyU",
+  authDomain: "cineflix-universe.firebaseapp.com",
+  projectId: "cineflix-universe",
+  storageBucket: "cineflix-universe.firebasestorage.app",
+  messagingSenderId: "387496004176",
+  appId: "1:387496004176:web:73a9bfa510c6d4db07df55"
+};
+        const app = initializeApp(firebaseConfig); const db = getFirestore(app); const auth = getAuth(app);
+        const adminEmail = "rollodas06@gmail.com";
+
+        onAuthStateChanged(auth, async (u) => { if (u && u.email === adminEmail) { document.getElementById('loginSection').classList.add('hidden'); document.getElementById('adminContent').classList.remove('hidden'); document.getElementById('logoutBtn').classList.remove('hidden'); loadAll(); } });
+        document.getElementById('loginBtn').onclick = () => signInWithPopup(auth, new GoogleAuthProvider());
+        document.getElementById('logoutBtn').onclick = () => signOut(auth).then(()=>location.reload());
+
+        window.toggleAdBoxes = () => { const net = document.getElementById('activeNetwork').value; document.getElementById('monetagId').classList.toggle('hidden', net !== 'monetag'); document.getElementById('adsgramId').classList.toggle('hidden', net !== 'adsgram'); };
+
+        async function loadAll() {
+            const s = await getDoc(doc(db, "settings", "general"));
+            if(s.exists()){
+                const d = s.data(); document.getElementById('siteName').value = d.siteName || ''; document.getElementById('headingText').value = d.headingText || '';
+                document.getElementById('supportLink').value = d.supportLink || ''; document.getElementById('tutorialLink').value = d.tutorialLink || '';
+                document.getElementById('activeNetwork').value = d.activeNetwork || 'adsgram'; document.getElementById('adsgramId').value = d.adsgramId || '';
+                document.getElementById('monetagId').value = d.monetagId || ''; document.getElementById('timerVal').value = d.timerDuration || 10;
+                toggleAdBoxes();
+            }
+            loadCats(); loadInventory();
+        }
+
+        async function loadCats() {
+            const snap = await getDocs(collection(db, "categories"));
+            const list = document.getElementById('catList'); const sv = document.getElementById('vCat'); const se = document.getElementById('editCat');
+            list.innerHTML = ''; sv.innerHTML = '<option value="All">All</option>'; se.innerHTML = '<option value="All">All</option>';
+            snap.forEach(d => {
+                const c = d.data(); list.innerHTML += `<div class="bg-slate-200 px-4 py-2 rounded-xl flex items-center gap-2 font-bold text-xs">${c.name} <i class="fas fa-times text-red-500 cursor-pointer" onclick="delCat('${d.id}')"></i></div>`;
+                sv.innerHTML += `<option value="${c.name}">${c.name}</option>`; se.innerHTML += `<option value="${c.name}">${c.name}</option>`;
+            });
+        }
+
+        async function loadInventory() {
+            const snap = await getDocs(query(collection(db, "files"), orderBy("createdAt", "desc")));
+            const disp = document.getElementById('fileDisplay'); disp.innerHTML = '';
+            snap.forEach(d => {
+                const f = d.data();
+                disp.innerHTML += `<div class="flex justify-between items-center bg-slate-50 p-4 rounded-2xl border border-slate-100">
+                    <div class="flex items-center gap-4">
+                        <img src="${f.thumbnailUrl}" class="w-12 h-12 rounded-xl object-cover">
+                        <div class="flex flex-col">
+                            <span class="font-black text-slate-800 text-[10px] uppercase">${f.title}</span>
+                            <span class="text-[9px] font-bold text-violet-500 uppercase"><i class="fas fa-eye"></i> ${f.views || 0} Views</span>
+                        </div>
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="openEditModal('${d.id}')" class="w-10 h-10 flex items-center justify-center bg-blue-50 text-blue-600 rounded-2xl"><i class="fas fa-edit"></i></button>
+                        <button onclick="delFile('${d.id}')" class="w-10 h-10 flex items-center justify-center bg-red-50 text-red-500 rounded-2xl"><i class="fas fa-trash"></i></button>
+                    </div>
+                </div>`;
+            });
+        }
+
+        document.getElementById('addCatBtn').onclick = async () => { if(document.getElementById('catInput').value) { await addDoc(collection(db, "categories"), { name: document.getElementById('catInput').value }); document.getElementById('catInput').value = ''; loadCats(); } };
+        window.delCat = async (id) => { if(confirm("Del?")) { await deleteDoc(doc(db, "categories", id)); loadCats(); } };
+
+        window.openEditModal = async (id) => {
+            const d = await getDoc(doc(db, "files", id));
+            if(d.exists()){
+                const data = d.data(); document.getElementById('editId').value = id; document.getElementById('editTitle').value = data.title;
+                document.getElementById('editCat').value = data.category || 'All'; document.getElementById('editReq').value = data.requiredAds;
+                document.getElementById('editThumb').value = data.thumbnailUrl; document.getElementById('editDesc').value = data.description || '';
+                document.getElementById('editLink').value = data.downloadUrl; document.getElementById('editModal').classList.replace('hidden', 'flex');
+            }
+        };
+        window.closeEditModal = () => document.getElementById('editModal').classList.replace('flex', 'hidden');
+
+        window.saveEdit = async () => {
+            const id = document.getElementById('editId').value;
+            await updateDoc(doc(db, "files", id), { title: document.getElementById('editTitle').value, category: document.getElementById('editCat').value, requiredAds: parseInt(document.getElementById('editReq').value), thumbnailUrl: document.getElementById('editThumb').value, description: document.getElementById('editDesc').value, downloadUrl: document.getElementById('editLink').value });
+            closeEditModal(); loadInventory();
+        };
+
+        document.getElementById('saveSettings').onclick = async () => { await setDoc(doc(db, "settings", "general"), { siteName: document.getElementById('siteName').value, headingText: document.getElementById('headingText').value, supportLink: document.getElementById('supportLink').value, tutorialLink: document.getElementById('tutorialLink').value, activeNetwork: document.getElementById('activeNetwork').value, adsgramId: document.getElementById('adsgramId').value, monetagId: document.getElementById('monetagId').value, timerDuration: parseInt(document.getElementById('timerVal').value) }, { merge: true }); alert("Saved!"); };
+        document.getElementById('pubBtn').onclick = async () => { await addDoc(collection(db, "files"), { title: document.getElementById('vTitle').value, category: document.getElementById('vCat').value, requiredAds: parseInt(document.getElementById('vAds').value) || 1, thumbnailUrl: document.getElementById('vThumb').value, description: document.getElementById('vDesc').value, downloadUrl: document.getElementById('vLink').value, views: 0, createdAt: serverTimestamp() }); ['vTitle','vAds','vThumb','vDesc','vLink'].forEach(id => document.getElementById(id).value = ''); loadInventory(); };
+        window.delFile = async (id) => { if(confirm("Del?")) { await deleteDoc(doc(db, "files", id)); loadInventory(); } };
+    </script>
+</body>
+</html>
